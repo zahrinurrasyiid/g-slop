@@ -45,15 +45,15 @@
     var body = "";
     if (step === 0) {
       body = '<div class="stack"><p class="eyebrow">Simulasi Prototype</p><h2>Hubungkan akun GitHub simulasi</h2>' +
-        '<p>Prototype ini tidak memakai OAuth asli. Koneksi hanya menyiapkan data simulasi agar Nabila dapat masuk ke dashboard.</p>' +
+        '<p>Prototype ini tidak memakai OAuth asli. Koneksi hanya menyiapkan data simulasi agar pengguna dapat masuk ke dashboard.</p>' +
         '<div class="offline-state"><strong>Human-in-the-loop</strong><p class="muted">GIT-E memberi analisis dan alasan. Keputusan akhir tetap berada pada pengguna dan dicatat dalam audit log.</p></div>' +
         '<button class="skeuo-button primary" type="button" data-action="onboarding-connect"><span class="icon-slot" data-icon="activity"></span>Hubungkan GitHub</button></div>';
     }
     if (step === 1) {
-      body = choiceStep("Pilih organisasi", "Organisasi menentukan ruang kerja simulasi.", "organization", window.GITE_DATA.organizations, state.onboarding.organization);
+      body = choiceStep("Pilih organisasi", "Pilih ruang kerja tim yang ingin dianalisis dalam simulasi.", "organization", window.GITE_DATA.organizations, state.onboarding.organization);
     }
     if (step === 2) {
-      body = choiceStep("Pilih repository", "Repository contoh utama adalah nabila-team/web-project.", "repository", window.GITE_DATA.repositories, state.onboarding.repository);
+      body = choiceStep("Pilih repository", "Pilih proyek yang akan dibuka setelah onboarding selesai.", "repository", window.GITE_DATA.repositories, state.onboarding.repository);
     }
     if (step === 3) {
       body = choiceStep("Pilih peran", "Peran memengaruhi bantuan yang tampil pada dashboard.", "role", ["Project Lead", "Reviewer", "Contributor", "Administrator"], state.onboarding.role);
@@ -64,10 +64,10 @@
     if (step === 5) {
       body = '<div class="stack"><h2>Aktifkan fitur bantuan</h2><p class="muted">Pilih bantuan yang akan aktif sejak masuk dashboard.</p>' +
         '<label class="physical-toggle"><input type="checkbox" data-action="onboarding-assistance" ' + (state.onboarding.assistance ? "checked" : "") + '><span class="toggle-track"><span class="toggle-thumb"></span></span><span>Aktifkan Guided Contribution dan tooltip Git</span></label>' +
-        '<div class="success-state"><strong>Bantuan aktif</strong><p class="muted">Nabila akan melihat checklist kontribusi, validasi branch, dan peringatan conflict.</p></div></div>';
+        '<div class="success-state"><strong>Bantuan aktif</strong><p class="muted">Pengguna akan melihat checklist kontribusi, validasi branch, dan peringatan conflict.</p></div></div>';
     }
     if (step === 6) {
-      body = '<div class="stack"><h2>Siap masuk dashboard</h2><p>Repository <strong class="mono">' + ui.escapeHTML(state.onboarding.repository) + '</strong> akan digunakan sebagai data simulasi.</p>' +
+      body = '<div class="stack"><h2>Siap masuk dashboard</h2><p>Repository <strong>' + ui.escapeHTML(getChoiceMeta("repository", state.onboarding.repository).label) + '</strong> akan digunakan sebagai data simulasi.</p>' +
         '<ul class="check-list"><li>Analisis rekomendasi tetap membutuhkan keputusan pengguna.</li><li>Tidak ada data yang dikirim ke GitHub.</li><li>Preferensi tersimpan di localStorage browser.</li></ul>' +
         '<button class="skeuo-button success" type="button" data-action="finish-onboarding"><span class="icon-slot" data-icon="check"></span>Masuk ke dashboard</button></div>';
     }
@@ -77,12 +77,82 @@
       "</div>";
   }
 
+  function getChoiceMeta(key, option) {
+    var meta = {
+      organization: {
+        "nabila-team": {
+          label: "Tim Proyek Web",
+          description: "Ruang kerja utama untuk tugas kelompok pemrograman."
+        },
+        "kampus-open-source": {
+          label: "Komunitas Kampus",
+          description: "Ruang kerja latihan kontribusi dan review bersama."
+        },
+        "kelas-pemrograman": {
+          label: "Kelas Pemrograman",
+          description: "Ruang kerja pembelajaran Git, issue, dan pull request."
+        }
+      },
+      repository: {
+        "nabila-team/web-project": {
+          label: "Web Project",
+          description: "Repository utama yang berisi issue, PR, workflow, dan risiko simulasi."
+        },
+        "nabila-team/mobile-ui": {
+          label: "Mobile UI",
+          description: "Repository contoh untuk pekerjaan antarmuka dan responsif."
+        },
+        "kelas-pemrograman/api-latihan": {
+          label: "API Latihan",
+          description: "Repository latihan backend dan dokumentasi API."
+        }
+      },
+      role: {
+        "Project Lead": {
+          label: "Project Lead",
+          description: "Untuk pengguna yang mengatur prioritas, reviewer, dan pembagian tugas."
+        },
+        "Reviewer": {
+          label: "Reviewer",
+          description: "Untuk pengguna yang fokus memeriksa PR dan menjaga kualitas perubahan."
+        },
+        "Contributor": {
+          label: "Contributor",
+          description: "Untuk pengguna yang mengerjakan issue dan membuat pull request."
+        },
+        "Administrator": {
+          label: "Administrator",
+          description: "Untuk pengguna yang mengatur keamanan dan aturan repository."
+        }
+      },
+      experience: {
+        "Pemula": {
+          label: "Pemula",
+          description: "Tampilkan bantuan istilah Git, checklist kontribusi, dan validasi input."
+        },
+        "Menengah": {
+          label: "Menengah",
+          description: "Tampilkan bantuan ringkas tanpa terlalu banyak instruksi dasar."
+        },
+        "Lanjutan": {
+          label: "Lanjutan",
+          description: "Kurangi panduan dasar dan fokus pada insight proyek."
+        }
+      }
+    };
+    return meta[key] && meta[key][option] ? meta[key][option] : {
+      label: option,
+      description: "Opsi simulasi untuk melanjutkan onboarding."
+    };
+  }
+
   function choiceStep(title, description, key, options, selected) {
     var ui = window.GITEUI;
     return '<div class="stack"><h2>' + ui.escapeHTML(title) + '</h2><p class="muted">' + ui.escapeHTML(description) + '</p><div class="choice-grid">' +
       options.map(function (option) {
+        var meta = getChoiceMeta(key, option);
         return '<button class="choice-card ' + (option === selected ? "is-selected" : "") + '" type="button" data-action="onboarding-choice" data-key="' + key + '" data-value="' + ui.escapeHTML(option) + '">' +
-          '<strong>' + ui.escapeHTML(option) + '</strong><small class="muted">Pilih opsi ini untuk alur simulasi.</small></button>';
+          '<strong>' + ui.escapeHTML(meta.label) + '</strong><small class="muted">' + ui.escapeHTML(meta.description) + '</small></button>';
       }).join("") + "</div></div>";
   }
 
@@ -99,7 +169,7 @@
     onboarding.innerHTML = '<div class="onboarding-shell">' +
       '<section class="hero-board"><div><div class="brand-block"><div class="brand-mark">GE</div><div><p class="eyebrow">GIT-E</p><strong>Git Easy</strong><small class="muted">Dashboard pendukung kolaborasi berbasis kecerdasan buatan simulasi.</small></div></div>' +
       '<h1>Meja kontrol proyek untuk GitHub yang lebih mudah dipahami.</h1>' +
-      '<p class="muted">GIT-E membantu Nabila memprioritaskan issue, review, notifikasi, komunikasi, onboarding, workload, dan risiko keamanan tanpa mengambil alih keputusan.</p></div>' +
+      '<p class="muted">GIT-E membantu pengguna memprioritaskan issue, review, notifikasi, komunikasi, onboarding, workload, dan risiko keamanan tanpa mengambil alih keputusan.</p></div>' +
       '<div class="hero-illustration" aria-label="Ilustrasi kolaborasi"><div class="desk-panel"><p class="eyebrow">Action center</p><div class="wire-row"><span class="wire-pill"></span><span class="wire-line"></span><span class="wire-light danger"></span></div><div class="wire-row"><span class="wire-pill"></span><span class="wire-line"></span><span class="wire-light warning"></span></div><div class="wire-row"><span class="wire-pill"></span><span class="wire-line"></span><span class="wire-light"></span></div></div><div class="desk-panel"><p class="eyebrow">Team load</p>' + window.GITEUI.gauge(78, "Health score") + '</div></div></section>' +
       '<section class="onboarding-card">' + getOnboardingStepHtml(state.onboarding.step) + '</section></div>';
     window.GITEUI.hydrateIcons(onboarding);
